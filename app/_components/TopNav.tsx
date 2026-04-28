@@ -49,7 +49,7 @@ export function TopNav() {
             );
           })}
         </div>
-        <UserButton afterSignOutUrl="/sign-in" />
+        <UserButton />
       </div>
     </header>
   );

@@ -77,9 +77,7 @@ export function CategoryBreakdownChart({
             innerRadius={50}
             outerRadius={90}
             paddingAngle={2}
-            label={(entry: { category: string; count: number }) =>
-              `${entry.category}: ${entry.count}`
-            }
+            label={({ name, value }) => `${name}: ${value}`}
           >
             {data.map((_, i) => (
               <Cell key={i} fill={CATEGORY_COLORS[i % CATEGORY_COLORS.length]} />
