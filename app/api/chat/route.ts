@@ -5,12 +5,14 @@ import {
   type UIMessage,
 } from "ai";
 import { openai } from "@ai-sdk/openai";
+import { auth } from "@clerk/nextjs/server";
 import { z } from "zod";
 import {
   getMyLibrary,
   getRecentlyFinished,
   getReadingStats,
 } from "@/lib/books/agent-tools";
+import { saveMessages } from "@/lib/chat/store";
 
 export const maxDuration = 60;
 
@@ -38,7 +40,18 @@ and offer to suggest starting points based on what they tell you they enjoy.
 Keep responses concise.`;
 
 export async function POST(req: Request) {
-  const { messages }: { messages: UIMessage[] } = await req.json();
+  const { userId } = await auth();
+  if (!userId) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+
+  const body = (await req.json()) as {
+    messages: UIMessage[];
+    id?: string;
+    chatId?: string;
+  };
+  const { messages } = body;
+  const threadId = body.id ?? body.chatId;
 
   const result = streamText({
     model: openai("gpt-4o-mini"),
@@ -75,5 +88,19 @@ export async function POST(req: Request) {
     },
   });
 
-  return result.toUIMessageStreamResponse();
+  return result.toUIMessageStreamResponse({
+    originalMessages: messages,
+    onFinish: async ({ messages: finalMessages }) => {
+      if (!threadId) return;
+      try {
+        await saveMessages({
+          threadId,
+          userId,
+          messages: finalMessages,
+        });
+      } catch (e) {
+        console.error("Failed to persist chat messages:", e);
+      }
+    },
+  });
 }

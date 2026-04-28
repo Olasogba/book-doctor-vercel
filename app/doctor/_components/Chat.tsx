@@ -1,11 +1,19 @@
 "use client";
 
-import { useChat } from "@ai-sdk/react";
+import { useChat, type UIMessage } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useState } from "react";
 
-export function Chat() {
+export function Chat({
+  chatId,
+  initialMessages = [],
+}: {
+  chatId: string;
+  initialMessages?: UIMessage[];
+}) {
   const { messages, sendMessage, status } = useChat({
+    id: chatId,
+    messages: initialMessages,
     transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
   const [input, setInput] = useState("");
