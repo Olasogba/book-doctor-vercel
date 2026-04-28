@@ -1,18 +1,27 @@
+import { and, eq, isNull } from "drizzle-orm";
 import {
   getFinishedByMonth,
   getCountsByCategory,
 } from "@/lib/books/analytics";
 import { getReadingStats } from "@/lib/books/agent-tools";
+import { requireUserId } from "@/lib/books/queries";
+import { db, books } from "@/lib/db";
 import {
   CategoryBreakdownChart,
   FinishedByMonthChart,
 } from "./_components/Charts";
+import { AutoCategorizeButton } from "./_components/AutoCategorizeButton";
 
 export default async function AnalysisPage() {
-  const [byMonth, byCategory, stats] = await Promise.all([
+  const userId = await requireUserId();
+  const [byMonth, byCategory, stats, uncategorized] = await Promise.all([
     getFinishedByMonth(12),
     getCountsByCategory(),
     getReadingStats(),
+    db
+      .select({ id: books.id })
+      .from(books)
+      .where(and(eq(books.userId, userId), isNull(books.category))),
   ]);
 
   const totalFinished = byMonth.reduce((s, m) => s + m.count, 0);
@@ -34,6 +43,10 @@ export default async function AnalysisPage() {
         <Stat label="Reading" value={stats.reading} accent="amber" />
         <Stat label="Categories" value={byCategory.length} accent="sky" />
       </div>
+
+      {stats.totalBooks > 0 && (
+        <AutoCategorizeButton uncategorizedCount={uncategorized.length} />
+      )}
 
       <FinishedByMonthChart data={byMonth} />
       <CategoryBreakdownChart data={byCategory} />
