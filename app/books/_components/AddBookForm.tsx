@@ -22,7 +22,7 @@ export function AddBookForm() {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="rounded-md bg-black text-white px-4 py-2 text-sm hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+        className="rounded-md bg-amber-600 text-white px-4 py-2 text-sm font-medium hover:bg-amber-700 shadow-sm transition-colors"
       >
         + Add book
       </button>
@@ -33,31 +33,31 @@ export function AddBookForm() {
     <form
       ref={formRef}
       action={formAction}
-      className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white dark:bg-zinc-950"
+      className="rounded-xl border border-amber-200/60 dark:border-stone-800 p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white dark:bg-stone-900 shadow-sm"
     >
       <input
         name="title"
         placeholder="Title"
         required
-        className="rounded border border-zinc-300 dark:border-zinc-700 px-3 py-2 text-sm bg-transparent"
+        className="rounded-md border border-stone-300 dark:border-stone-700 px-3 py-2 text-sm bg-transparent focus:outline-none focus:ring-2 focus:ring-amber-400/50"
       />
       <input
         name="author"
         placeholder="Author"
         required
-        className="rounded border border-zinc-300 dark:border-zinc-700 px-3 py-2 text-sm bg-transparent"
+        className="rounded-md border border-stone-300 dark:border-stone-700 px-3 py-2 text-sm bg-transparent focus:outline-none focus:ring-2 focus:ring-amber-400/50"
       />
       <input
         name="totalPages"
         type="number"
         min="1"
         placeholder="Total pages (optional)"
-        className="rounded border border-zinc-300 dark:border-zinc-700 px-3 py-2 text-sm bg-transparent"
+        className="rounded-md border border-stone-300 dark:border-stone-700 px-3 py-2 text-sm bg-transparent focus:outline-none focus:ring-2 focus:ring-amber-400/50"
       />
       <select
         name="category"
         defaultValue=""
-        className="rounded border border-zinc-300 dark:border-zinc-700 px-3 py-2 text-sm bg-transparent"
+        className="rounded-md border border-stone-300 dark:border-stone-700 px-3 py-2 text-sm bg-transparent focus:outline-none focus:ring-2 focus:ring-amber-400/50"
       >
         <option value="">Category (optional)</option>
         {CATEGORIES.map((c) => (
@@ -69,7 +69,7 @@ export function AddBookForm() {
       <select
         name="status"
         defaultValue="want_to_read"
-        className="rounded border border-zinc-300 dark:border-zinc-700 px-3 py-2 text-sm bg-transparent sm:col-span-2"
+        className="rounded-md border border-stone-300 dark:border-stone-700 px-3 py-2 text-sm bg-transparent focus:outline-none focus:ring-2 focus:ring-amber-400/50 sm:col-span-2"
       >
         <option value="want_to_read">Want to read</option>
         <option value="reading">Currently reading</option>
@@ -86,14 +86,14 @@ export function AddBookForm() {
         <button
           type="submit"
           disabled={pending}
-          className="rounded-md bg-black text-white px-4 py-2 text-sm hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+          className="rounded-md bg-amber-600 text-white px-4 py-2 text-sm font-medium hover:bg-amber-700 shadow-sm disabled:opacity-50 transition-colors"
         >
           {pending ? "Saving…" : "Save"}
         </button>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="rounded-md border border-zinc-300 dark:border-zinc-700 px-4 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-900"
+          className="rounded-md border border-stone-300 dark:border-stone-700 px-4 py-2 text-sm hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors"
         >
           Cancel
         </button>

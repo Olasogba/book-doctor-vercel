@@ -18,37 +18,59 @@ export default async function Dashboard() {
   return (
     <div className="max-w-5xl mx-auto w-full p-6 sm:p-8 space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
-        <p className="text-sm text-zinc-500 mt-1">
+        <h1 className="font-[family-name:var(--font-fraunces)] text-3xl sm:text-4xl font-semibold tracking-tight">
+          Dashboard
+        </h1>
+        <p className="text-sm text-stone-500 mt-1">
           Welcome back, {user?.firstName ?? user?.username ?? "reader"}.
         </p>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <StatCard label="Books finished" value={stats.finished} />
-        <StatCard label="Currently reading" value={stats.reading} />
-        <StatCard label="Want to read" value={stats.wantToRead} />
-        <StatCard label="Total in library" value={stats.totalBooks} />
+        <StatCard
+          label="Finished"
+          value={stats.finished}
+          color="emerald"
+        />
+        <StatCard
+          label="Reading"
+          value={stats.reading}
+          color="amber"
+        />
+        <StatCard
+          label="Want to read"
+          value={stats.wantToRead}
+          color="sky"
+        />
+        <StatCard
+          label="Library"
+          value={stats.totalBooks}
+          color="stone"
+        />
       </div>
 
       <section>
-        <h2 className="text-sm uppercase tracking-wider text-zinc-500 mb-3">
-          Currently reading
-        </h2>
+        <SectionHeading>Currently reading</SectionHeading>
         {reading.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-500 text-sm">
+          <div className="rounded-xl border border-dashed border-amber-300/60 dark:border-stone-700 p-10 text-center text-stone-500 text-sm bg-amber-50/30 dark:bg-stone-900/30">
             Nothing in progress.{" "}
-            <a href="/books" className="underline">
+            <a
+              href="/books"
+              className="text-amber-700 dark:text-amber-400 underline underline-offset-2"
+            >
               Add a book
             </a>{" "}
             or move one to &ldquo;Currently reading.&rdquo;
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {reading.map((b) => {
               const pct =
                 b.totalPages && b.totalPages > 0
-                  ? Math.min(100, Math.round((b.currentPage / b.totalPages) * 100))
+                  ? Math.min(
+                      100,
+                      Math.round((b.currentPage / b.totalPages) * 100),
+                    )
                   : null;
               const remaining = b.totalPages
                 ? Math.max(0, b.totalPages - b.currentPage)
@@ -56,32 +78,36 @@ export default async function Dashboard() {
               return (
                 <div
                   key={b.id}
-                  className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-4 bg-white dark:bg-zinc-950"
+                  className="rounded-xl border border-stone-200 dark:border-stone-800 p-5 bg-white dark:bg-stone-900 shadow-sm hover:shadow-md transition-shadow"
                 >
-                  <h3 className="font-medium truncate">{b.title}</h3>
-                  <p className="text-sm text-zinc-600 dark:text-zinc-400 truncate">
+                  <h3 className="font-[family-name:var(--font-fraunces)] text-lg font-semibold truncate">
+                    {b.title}
+                  </h3>
+                  <p className="text-sm text-stone-600 dark:text-stone-400 truncate">
                     {b.author}
                   </p>
                   {b.totalPages ? (
                     <>
-                      <div className="mt-3 flex justify-between text-xs text-zinc-500 mb-1">
+                      <div className="mt-4 flex justify-between text-xs text-stone-500 mb-1.5">
                         <span>
                           page {b.currentPage} of {b.totalPages}
                         </span>
-                        <span>{pct}%</span>
+                        <span className="font-medium text-amber-700 dark:text-amber-400">
+                          {pct}%
+                        </span>
                       </div>
-                      <div className="h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                      <div className="h-2 rounded-full bg-stone-100 dark:bg-stone-800 overflow-hidden">
                         <div
-                          className="h-full bg-black dark:bg-white"
+                          className="h-full bg-gradient-to-r from-amber-500 to-amber-600 dark:from-amber-400 dark:to-amber-500"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <p className="text-xs text-zinc-500 mt-2">
+                      <p className="text-xs text-stone-500 mt-2">
                         {remaining} {remaining === 1 ? "page" : "pages"} left
                       </p>
                     </>
                   ) : (
-                    <p className="text-xs text-zinc-500 mt-3">
+                    <p className="text-xs text-stone-500 mt-3">
                       page {b.currentPage}
                     </p>
                   )}
@@ -93,39 +119,87 @@ export default async function Dashboard() {
       </section>
 
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-4 bg-white dark:bg-zinc-950">
-          <div className="text-xs uppercase tracking-wider text-zinc-500">
+        <div className="rounded-xl border border-stone-200 dark:border-stone-800 p-5 bg-white dark:bg-stone-900 shadow-sm">
+          <div className="text-xs uppercase tracking-wider text-stone-500">
             Last read
           </div>
-          <div className="mt-1 text-sm">
+          <div className="mt-1 text-lg font-medium">
             {lastReadAt ? formatRelative(lastReadAt) : "Never"}
           </div>
         </div>
-        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-4 bg-white dark:bg-zinc-950">
-          <div className="text-xs uppercase tracking-wider text-zinc-500">
+        <div className="rounded-xl border border-stone-200 dark:border-stone-800 p-5 bg-white dark:bg-stone-900 shadow-sm">
+          <div className="text-xs uppercase tracking-wider text-stone-500">
             Account
           </div>
           <div className="mt-1 text-sm">
             {user?.emailAddresses[0]?.emailAddress ?? "—"}
           </div>
-          <div className="text-xs text-zinc-500 mt-1">
+          <div className="text-xs text-stone-500 mt-1">
             Joined {user?.createdAt ? formatDate(new Date(user.createdAt)) : "—"}
           </div>
         </div>
       </section>
-
     </div>
   );
 }
 
-function StatCard({ label, value }: { label: string; value: number }) {
+const STAT_STYLES = {
+  emerald: {
+    bg: "bg-emerald-50 dark:bg-emerald-500/10",
+    border: "border-emerald-200/60 dark:border-emerald-500/20",
+    label: "text-emerald-700 dark:text-emerald-400",
+    value: "text-emerald-900 dark:text-emerald-200",
+  },
+  amber: {
+    bg: "bg-amber-50 dark:bg-amber-500/10",
+    border: "border-amber-200/60 dark:border-amber-500/20",
+    label: "text-amber-700 dark:text-amber-400",
+    value: "text-amber-900 dark:text-amber-200",
+  },
+  sky: {
+    bg: "bg-sky-50 dark:bg-sky-500/10",
+    border: "border-sky-200/60 dark:border-sky-500/20",
+    label: "text-sky-700 dark:text-sky-400",
+    value: "text-sky-900 dark:text-sky-200",
+  },
+  stone: {
+    bg: "bg-white dark:bg-stone-900",
+    border: "border-stone-200 dark:border-stone-800",
+    label: "text-stone-500",
+    value: "text-stone-900 dark:text-stone-100",
+  },
+} as const;
+
+function StatCard({
+  label,
+  value,
+  color,
+}: {
+  label: string;
+  value: number;
+  color: keyof typeof STAT_STYLES;
+}) {
+  const s = STAT_STYLES[color];
   return (
-    <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-4 bg-white dark:bg-zinc-950">
-      <div className="text-xs uppercase tracking-wider text-zinc-500">
+    <div
+      className={`rounded-xl border ${s.border} ${s.bg} p-5 shadow-sm`}
+    >
+      <div className={`text-xs uppercase tracking-wider ${s.label}`}>
         {label}
       </div>
-      <div className="mt-1 text-2xl font-semibold">{value}</div>
+      <div className={`mt-1 text-3xl font-semibold ${s.value} font-[family-name:var(--font-fraunces)]`}>
+        {value}
+      </div>
     </div>
+  );
+}
+
+function SectionHeading({ children }: { children: React.ReactNode }) {
+  return (
+    <h2 className="text-xs uppercase tracking-[0.15em] text-stone-500 mb-3 flex items-center gap-2">
+      <span className="h-px w-6 bg-amber-400/60" />
+      {children}
+    </h2>
   );
 }
 

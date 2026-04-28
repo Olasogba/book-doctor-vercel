@@ -14,18 +14,17 @@ const NAV = [
 export function TopNav() {
   const pathname = usePathname();
 
-  // Hide on auth pages
   if (pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up")) {
     return null;
   }
 
   return (
-    <header className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 sticky top-0 z-10">
+    <header className="border-b border-amber-200/60 dark:border-stone-800 bg-white/80 dark:bg-stone-950/80 backdrop-blur sticky top-0 z-10">
       <div className="max-w-5xl mx-auto flex items-center justify-between gap-4 px-4 sm:px-6 py-3">
         <div className="flex items-center gap-1 sm:gap-2 min-w-0 overflow-x-auto">
           <Link
             href="/"
-            className="font-semibold text-sm whitespace-nowrap pr-3 mr-1 border-r border-zinc-200 dark:border-zinc-800"
+            className="font-[family-name:var(--font-fraunces)] font-semibold text-lg tracking-tight whitespace-nowrap pr-3 mr-1 border-r border-amber-200/60 dark:border-stone-800 text-amber-700 dark:text-amber-400"
           >
             Book Doctor
           </Link>
@@ -38,10 +37,10 @@ export function TopNav() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`text-sm px-3 py-1.5 rounded-md whitespace-nowrap ${
+                className={`text-sm px-3 py-1.5 rounded-md whitespace-nowrap transition-colors ${
                   active
-                    ? "bg-zinc-100 dark:bg-zinc-900 text-black dark:text-white"
-                    : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-900"
+                    ? "bg-amber-100 text-amber-900 dark:bg-amber-500/10 dark:text-amber-300"
+                    : "text-stone-600 dark:text-stone-400 hover:bg-amber-50 dark:hover:bg-stone-900"
                 }`}
               >
                 {item.label}

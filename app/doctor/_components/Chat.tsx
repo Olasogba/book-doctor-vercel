@@ -16,14 +16,13 @@ export function Chat() {
     <div className="flex flex-col flex-1 max-w-3xl w-full mx-auto p-4 sm:p-6">
       <div className="flex-1 overflow-y-auto space-y-4 pb-4">
         {messages.length === 0 && (
-          <div className="rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-500">
-            <p className="text-sm">
-              Tell Doctor Book how you&apos;re feeling, or ask for a
-              recommendation.
+          <div className="rounded-xl border border-dashed border-amber-300/60 dark:border-stone-700 p-10 text-center bg-amber-50/30 dark:bg-stone-900/30">
+            <p className="font-[family-name:var(--font-fraunces)] text-lg text-stone-700 dark:text-stone-300">
+              Tell me how you&apos;re feeling, or ask for a recommendation.
             </p>
-            <p className="mt-2 text-xs">
-              Example: &ldquo;I&apos;m anxious about a presentation — what
-              should I read tonight?&rdquo;
+            <p className="mt-3 text-sm text-stone-500 italic">
+              &ldquo;I&apos;m anxious about a presentation — what should I read
+              tonight?&rdquo;
             </p>
           </div>
         )}
@@ -31,13 +30,19 @@ export function Chat() {
         {messages.map((m) => (
           <div
             key={m.id}
-            className={`rounded-lg p-3 ${
+            className={
               m.role === "user"
-                ? "bg-zinc-100 dark:bg-zinc-900 ml-8"
-                : "bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 mr-8"
-            }`}
+                ? "rounded-2xl p-4 ml-12 bg-amber-100/50 dark:bg-amber-500/10 border border-amber-200/60 dark:border-amber-500/20"
+                : "rounded-2xl p-4 mr-12 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-sm"
+            }
           >
-            <div className="text-xs uppercase tracking-wider text-zinc-500 mb-1">
+            <div
+              className={`text-[11px] uppercase tracking-wider mb-1.5 font-medium ${
+                m.role === "user"
+                  ? "text-amber-800 dark:text-amber-400"
+                  : "text-stone-500"
+              }`}
+            >
               {m.role === "user" ? "You" : "Doctor Book"}
             </div>
             <div className="space-y-2 text-sm leading-relaxed whitespace-pre-wrap">
@@ -51,7 +56,7 @@ export function Chat() {
                   return (
                     <div
                       key={i}
-                      className="text-xs italic text-zinc-500 border-l-2 border-zinc-300 dark:border-zinc-700 pl-2"
+                      className="text-xs italic text-stone-500 border-l-2 border-amber-400/60 pl-2.5 py-0.5"
                     >
                       {toolPart.state === "output-available"
                         ? `consulted ${label}`
@@ -66,7 +71,7 @@ export function Chat() {
         ))}
 
         {isStreaming && messages[messages.length - 1]?.role === "user" && (
-          <div className="text-sm text-zinc-500 mr-8 px-3">
+          <div className="text-sm text-stone-500 mr-12 px-4 italic">
             Doctor Book is thinking…
           </div>
         )}
@@ -80,19 +85,19 @@ export function Chat() {
             setInput("");
           }
         }}
-        className="flex gap-2 border-t border-zinc-200 dark:border-zinc-800 pt-4"
+        className="flex gap-2 border-t border-amber-200/40 dark:border-stone-800 pt-4"
       >
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="What's on your mind?"
           disabled={isStreaming}
-          className="flex-1 rounded-md border border-zinc-300 dark:border-zinc-700 px-4 py-2 text-sm bg-transparent disabled:opacity-50"
+          className="flex-1 rounded-md border border-stone-300 dark:border-stone-700 px-4 py-2 text-sm bg-white dark:bg-stone-900 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-amber-400/50"
         />
         <button
           type="submit"
           disabled={isStreaming || !input.trim()}
-          className="rounded-md bg-black text-white px-4 py-2 text-sm hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+          className="rounded-md bg-amber-600 text-white px-5 py-2 text-sm font-medium hover:bg-amber-700 shadow-sm disabled:opacity-50 transition-colors"
         >
           Send
         </button>
