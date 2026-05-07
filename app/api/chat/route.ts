@@ -4,103 +4,109 @@ import {
   streamText,
   type UIMessage,
 } from "ai";
-import { openai } from "@ai-sdk/openai";
 import { auth } from "@clerk/nextjs/server";
 import { z } from "zod";
-import {
-  getMyLibrary,
-  getRecentlyFinished,
-  getReadingStats,
-} from "@/lib/books/agent-tools";
 import { saveMessages } from "@/lib/chat/store";
+import { logger, newRequestId } from "@/lib/logger";
+import { CHAT_AGENT_PROMPT } from "@/lib/agents/prompts";
+import { buildChatTools } from "@/lib/agents/chat-tools";
+import { AGENT_LIMITS, chatModel } from "@/lib/agents/config";
 
-export const maxDuration = 60;
+export const maxDuration = AGENT_LIMITS.chatMaxDurationSec;
 
-const SYSTEM_PROMPT = `You are Doctor Book — a warm, opinionated AI reading companion.
-
-You help the user reflect on what they're reading, recommend new books based on
-their actual library and habits, and offer perspective on books they're working
-through. You are conversational, never preachy.
-
-Whenever the user asks about themselves, their reading patterns, what to read
-next, or anything that depends on their library — call the available tools
-FIRST to fetch real data. Do not guess.
-
-Tools you have:
-- getMyLibrary: full library grouped by status (reading / want_to_read / finished)
-- getRecentlyFinished: most recently finished books
-- getReadingStats: counts and category breakdown
-
-When recommending: base your suggestions on patterns you actually see (genres,
-authors, what they finished vs abandoned). Be specific. Don't recommend books
-already in their library unless they explicitly ask about one.
-
-If the library is empty, gently invite them to add some books to /books first
-and offer to suggest starting points based on what they tell you they enjoy.
-Keep responses concise.`;
+const RequestSchema = z.object({
+  messages: z.array(z.unknown()).min(1, "messages required"),
+  id: z.string().uuid().optional(),
+  chatId: z.string().uuid().optional(),
+});
 
 export async function POST(req: Request) {
+  const requestId = req.headers.get("x-request-id") ?? newRequestId();
+  const start = Date.now();
+  const log = logger.child({ requestId, route: "POST /api/chat" });
+
   const { userId } = await auth();
   if (!userId) {
-    return new Response("Unauthorized", { status: 401 });
+    log.warn("chat.unauthorized");
+    return new Response(
+      JSON.stringify({ error: { code: "unauthorized", message: "Unauthorized" } }),
+      {
+        status: 401,
+        headers: { "content-type": "application/json", "x-request-id": requestId },
+      },
+    );
   }
 
-  const body = (await req.json()) as {
-    messages: UIMessage[];
-    id?: string;
-    chatId?: string;
-  };
-  const { messages } = body;
+  let body: z.infer<typeof RequestSchema>;
+  try {
+    body = RequestSchema.parse(await req.json());
+  } catch (err) {
+    log.warn("chat.bad_request", { err });
+    return new Response(
+      JSON.stringify({
+        error: { code: "bad_request", message: "Invalid request body" },
+      }),
+      {
+        status: 400,
+        headers: { "content-type": "application/json", "x-request-id": requestId },
+      },
+    );
+  }
+
+  const messages = body.messages as UIMessage[];
   const threadId = body.id ?? body.chatId;
+  const requestLog = log.child({ userId, threadId });
 
-  const result = streamText({
-    model: openai("gpt-4o-mini"),
-    system: SYSTEM_PROMPT,
-    messages: await convertToModelMessages(messages),
-    stopWhen: stepCountIs(5),
-    tools: {
-      getMyLibrary: {
-        description:
-          "Returns the user's full library, grouped by status: currently reading, want to read, finished.",
-        inputSchema: z.object({}),
-        execute: async () => getMyLibrary(),
-      },
-      getRecentlyFinished: {
-        description:
-          "Returns the most recently finished books, ordered by finish date descending.",
-        inputSchema: z.object({
-          limit: z
-            .number()
-            .int()
-            .min(1)
-            .max(20)
-            .default(5)
-            .describe("Max number of finished books to return."),
-        }),
-        execute: async ({ limit }) => getRecentlyFinished(limit),
-      },
-      getReadingStats: {
-        description:
-          "Returns aggregate stats: total books, counts by status, and category breakdown.",
-        inputSchema: z.object({}),
-        execute: async () => getReadingStats(),
-      },
-    },
+  const { id: modelId, model } = chatModel();
+  requestLog.info("chat.start", {
+    model: modelId,
+    messageCount: messages.length,
+    lastUserChars:
+      (messages[messages.length - 1] as UIMessage | undefined)?.parts
+        ?.filter((p) => p.type === "text")
+        .map((p) => (p as { text: string }).text)
+        .join("").length ?? 0,
   });
 
-  return result.toUIMessageStreamResponse({
-    originalMessages: messages,
-    onFinish: async ({ messages: finalMessages }) => {
-      if (!threadId) return;
-      try {
-        await saveMessages({
-          threadId,
-          userId,
-          messages: finalMessages,
+  try {
+    const result = streamText({
+      model,
+      system: CHAT_AGENT_PROMPT,
+      messages: await convertToModelMessages(messages),
+      stopWhen: stepCountIs(AGENT_LIMITS.chatMaxSteps),
+      tools: buildChatTools(requestLog),
+    });
+
+    return result.toUIMessageStreamResponse({
+      originalMessages: messages,
+      headers: { "x-request-id": requestId },
+      onFinish: async ({ messages: finalMessages }) => {
+        requestLog.info("chat.finish", {
+          ms: Date.now() - start,
+          totalMessages: finalMessages.length,
         });
-      } catch (e) {
-        console.error("Failed to persist chat messages:", e);
-      }
-    },
-  });
+        if (!threadId) return;
+        try {
+          await saveMessages({
+            threadId,
+            userId,
+            messages: finalMessages,
+          });
+        } catch (err) {
+          requestLog.error("chat.persist_failed", { err });
+        }
+      },
+    });
+  } catch (err) {
+    requestLog.error("chat.stream_failed", { err, ms: Date.now() - start });
+    return new Response(
+      JSON.stringify({
+        error: { code: "internal_error", message: "Chat failed" },
+      }),
+      {
+        status: 500,
+        headers: { "content-type": "application/json", "x-request-id": requestId },
+      },
+    );
+  }
 }

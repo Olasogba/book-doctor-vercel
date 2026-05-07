@@ -1,7 +1,12 @@
 import "server-only";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db, books, type Book } from "@/lib/db";
 import { requireUserId } from "./queries";
+import {
+  countByCategory,
+  groupBooksByStatus,
+  type CategoryCount,
+} from "./aggregations";
 
 export async function getMyLibrary(): Promise<{
   reading: Pick<Book, "title" | "author" | "category" | "currentPage" | "totalPages">[];
@@ -11,31 +16,27 @@ export async function getMyLibrary(): Promise<{
   const userId = await requireUserId();
   const all = await db.select().from(books).where(eq(books.userId, userId));
 
+  const grouped = groupBooksByStatus(all);
+
   return {
-    reading: all
-      .filter((b) => b.status === "reading")
-      .map((b) => ({
-        title: b.title,
-        author: b.author,
-        category: b.category,
-        currentPage: b.currentPage,
-        totalPages: b.totalPages,
-      })),
-    wantToRead: all
-      .filter((b) => b.status === "want_to_read")
-      .map((b) => ({
-        title: b.title,
-        author: b.author,
-        category: b.category,
-      })),
-    finished: all
-      .filter((b) => b.status === "finished")
-      .map((b) => ({
-        title: b.title,
-        author: b.author,
-        category: b.category,
-        finishedAt: b.finishedAt,
-      })),
+    reading: grouped.reading.map((b) => ({
+      title: b.title,
+      author: b.author,
+      category: b.category,
+      currentPage: b.currentPage,
+      totalPages: b.totalPages,
+    })),
+    wantToRead: grouped.wantToRead.map((b) => ({
+      title: b.title,
+      author: b.author,
+      category: b.category,
+    })),
+    finished: grouped.finished.map((b) => ({
+      title: b.title,
+      author: b.author,
+      category: b.category,
+      finishedAt: b.finishedAt,
+    })),
   };
 }
 
@@ -62,7 +63,7 @@ export async function getReadingStats(): Promise<{
   reading: number;
   finished: number;
   wantToRead: number;
-  categories: { category: string; count: number }[];
+  categories: CategoryCount[];
 }> {
   const userId = await requireUserId();
   const all = await db
@@ -70,28 +71,13 @@ export async function getReadingStats(): Promise<{
     .from(books)
     .where(eq(books.userId, userId));
 
-  const reading = all.filter((b) => b.status === "reading").length;
-  const finished = all.filter((b) => b.status === "finished").length;
-  const wantToRead = all.filter((b) => b.status === "want_to_read").length;
-
-  const catMap = new Map<string, number>();
-  for (const b of all) {
-    const key = b.category ?? "Uncategorized";
-    catMap.set(key, (catMap.get(key) ?? 0) + 1);
-  }
-  const categories = Array.from(catMap, ([category, count]) => ({
-    category,
-    count,
-  })).sort((a, b) => b.count - a.count);
+  const grouped = groupBooksByStatus(all);
 
   return {
     totalBooks: all.length,
-    reading,
-    finished,
-    wantToRead,
-    categories,
+    reading: grouped.reading.length,
+    finished: grouped.finished.length,
+    wantToRead: grouped.wantToRead.length,
+    categories: countByCategory(all),
   };
 }
-
-// Suppress unused-import warning (sql is reserved for future query helpers).
-void sql;

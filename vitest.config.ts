@@ -1,0 +1,16 @@
+import { defineConfig } from "vitest/config";
+import { resolve } from "node:path";
+
+export default defineConfig({
+  test: {
+    environment: "node",
+    include: ["tests/**/*.test.ts"],
+    globals: false,
+  },
+  resolve: {
+    alias: {
+      "@": resolve(__dirname, "."),
+      "server-only": resolve(__dirname, "tests/__shims__/server-only.ts"),
+    },
+  },
+});

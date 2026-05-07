@@ -2,10 +2,11 @@ import "server-only";
 import { auth } from "@clerk/nextjs/server";
 import { and, desc, eq } from "drizzle-orm";
 import { db, books, type Book, type BookStatus } from "@/lib/db";
+import { UnauthorizedError } from "@/lib/errors";
 
 export async function requireUserId(): Promise<string> {
   const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
+  if (!userId) throw new UnauthorizedError();
   return userId;
 }
 
